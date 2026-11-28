@@ -128,8 +128,10 @@ final class SportsSyncService {
     /// ESPN requests per league, so this is kept short: any surface appearing
     /// after it re-fetches.
     nonisolated static let freshness: TimeInterval = 5 * 60
-    /// How often live scores re-poll while a sports surface is visible.
-    static let livePollInterval: TimeInterval = 60
+    /// How often live scores re-poll while a sports surface is visible. ESPN's
+    /// scoreboard is cacheable for eight seconds, so a score on screen is at
+    /// most this plus a few seconds old.
+    static let livePollInterval: TimeInterval = 30
     /// How soon a league whose last full refresh came back empty is asked again.
     static let retryInterval: TimeInterval = 60
     /// How far back a fixture still called "scheduled" or "live" past its kickoff
@@ -299,12 +301,19 @@ final class SportsSyncService {
         }
     }
 
+    /// Whether live refreshes (this poll, an open game's detail) may run now:
+    /// not in the background, and not during playback, where frequent updates
+    /// stall the player.
+    var allowsLiveWork: Bool {
+        Self.isEnabled && isForeground && !ContentIndexingService.shared.isPlaybackActive
+    }
+
     private func startLiveLoopIfNeeded() {
         guard Self.isEnabled, liveTask == nil, liveClients.isActive else { return }
         liveTask = Task(priority: .utility) { [weak self] in
             while !Task.isCancelled {
                 guard let self, Self.isEnabled, liveClients.isActive else { break }
-                if isForeground, !ContentIndexingService.shared.isPlaybackActive {
+                if allowsLiveWork {
                     await pollTick()
                 }
                 try? await Task.sleep(for: .seconds(Self.livePollInterval))

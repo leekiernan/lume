@@ -102,6 +102,8 @@
             }
             .task(id: [fixture.id, restriction.visibilityToken]) {
                 await loadDetail()
+                // Waits out playback of the stream pushed above it.
+                await SportsEventDetailRefresh.run($detailLoad, provider: provider) { fixture }
             }
             .sportsLivePolling()
         }
@@ -480,7 +482,7 @@
 
         private func loadDetail() async {
             guard let league = SportsCatalog.league(id: fixture.leagueId) else { return }
-            let detailRequest = detailLoad.begin()
+            let detailRequest = detailLoad.begin(fixtureState: fixture.status.state)
 
             if resolved.isEmpty, fixture.status.state != .final {
                 await SportsFixtureResolution.run(

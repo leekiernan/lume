@@ -16,7 +16,9 @@ import SwiftData
 import SwiftUI
 
 struct GameDetailSheet: View {
-    let fixture: SportsFixture
+    /// The fixture the sheet was opened on. Its identity stays fixed; the
+    /// score and status on screen follow the store (`fixture`).
+    let seed: SportsFixture
     /// The presenter's resolved channels. When it hands over none — its own
     /// resolve pass still running, or never run — the sheet resolves this one
     /// fixture itself.
@@ -78,7 +80,10 @@ struct GameDetailSheet: View {
             }
         }
         .gameDetailPlatformChrome()
-        .task(id: fixture.id) { await loadDetail() }
+        .task(id: seed.id) {
+            await loadDetail()
+            await SportsEventDetailRefresh.run($detailLoad, provider: provider) { fixture }
+        }
         .sportsLivePolling()
     }
 
@@ -433,7 +438,7 @@ struct GameDetailSheet: View {
     /// live or finished fixture, where detail is expected.
     private func loadDetail() async {
         guard let league = SportsCatalog.league(id: fixture.leagueId) else { return }
-        let detailRequest = detailLoad.begin()
+        let detailRequest = detailLoad.begin(fixtureState: fixture.status.state)
 
         if resolved.isEmpty, fixture.status.state != .final {
             selfResolved = await SportsChannelResolver.resolve(
@@ -484,11 +489,30 @@ private extension View {
     }
 }
 
+extension GameDetailSheet {
+    init(
+        fixture: SportsFixture,
+        resolved: [ResolvedChannel],
+        onWatch: @escaping (ResolvedChannel) -> Void,
+        provider: any SportsDataProvider = ESPNClient.shared
+    ) {
+        seed = fixture
+        self.resolved = resolved
+        self.onWatch = onWatch
+        self.provider = provider
+    }
+}
+
 private extension GameDetailSheet {
-    /// The card as the live poll last saw it: the sheet holds the fixture it
-    /// was opened with, and a fight night moves on bout by bout.
+    /// The fixture as the live poll last saw it, so the header's score and
+    /// status move on while the sheet stays open.
+    var fixture: SportsFixture {
+        seed.latest(in: store.snapshot(for: seed.leagueId)?.fixtures ?? [])
+    }
+
+    /// The card as the live poll last saw it: a fight night moves on bout by bout.
     var liveBouts: [SportsBout]? {
-        store.snapshot(for: fixture.leagueId)?.fixtures.first { $0.id == fixture.id }?.bouts ?? fixture.bouts
+        fixture.bouts
     }
 
     /// The race weekend as the live poll last saw it; a session card's id
