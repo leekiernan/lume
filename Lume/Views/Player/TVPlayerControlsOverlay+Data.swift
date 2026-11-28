@@ -138,7 +138,8 @@
         }
 
         /// tvOS keeps its own layout: the programme line above the title, and
-        /// the technical chips right-aligned beside it (`StreamInfoChipRow`).
+        /// the technical chips in the Info panel, right-aligned beside the
+        /// title only on a stream's first reveal (`TVStreamInfoIntro`).
         var topCaption: String? {
             infoSnapshot.programmeCaption
         }

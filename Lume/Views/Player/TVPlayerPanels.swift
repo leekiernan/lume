@@ -386,8 +386,9 @@
         let perform: () -> Void
     }
 
-    /// The "Info" slide-up: artwork + title + synopsis + metadata badges on the
-    /// left, with up to two contextual action buttons on the right.
+    /// The "Info" slide-up: artwork + title + synopsis + metadata badges and
+    /// the stream-info chips on the left, with up to two contextual action
+    /// buttons on the right.
     struct TVPlayerInfoPanel: View {
         let title: String
         var subtitle: String?
@@ -395,6 +396,10 @@
         var metaLine: String?
         var badges: [String]
         var posterURL: URL?
+        /// The Advanced stream-info readout. Its chips sample the engine once
+        /// a second, only while the panel is open.
+        var streamInfo: PlayerInfoSnapshot?
+        var sampler: (any PlayerStreamSampling)?
         var primaryAction: TVPlayerInfoAction?
         var secondaryAction: TVPlayerInfoAction?
         var focus: FocusState<TVPlayerFocus?>.Binding
@@ -479,6 +484,11 @@
                         }
                     }
                     .padding(.top, 4)
+                }
+
+                if let streamInfo {
+                    StreamInfoChipRow(snapshot: streamInfo, sampler: sampler)
+                        .padding(.top, 4)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
