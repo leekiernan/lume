@@ -17,10 +17,21 @@ nonisolated struct SportsMatchRoute: Hashable {
     /// store. Keep the seed for highlights absent from the followed-league cache.
     /// A race-session route must not turn back into its parent weekend.
     func currentFixture(in fixtures: [SportsFixture], now: Date = Date()) -> SportsFixture {
-        guard let latest = fixtures.first(where: { $0.id == fixture.id || $0.id == fixture.eventId }) else {
-            return fixture
+        fixture.latest(in: fixtures, now: now)
+    }
+}
+
+nonisolated extension SportsFixture {
+    /// This fixture as the live poll last saw it, for a screen opened on a
+    /// snapshot whose identity stays fixed while its score and status move on.
+    /// Keeps the snapshot when the store no longer holds it (highlights from an
+    /// unfollowed league). A race-session card stays that session rather than
+    /// turning back into its parent weekend.
+    func latest(in fixtures: [SportsFixture], now: Date = Date()) -> SportsFixture {
+        guard let latest = fixtures.first(where: { $0.id == id || $0.id == eventId }) else {
+            return self
         }
-        guard fixture.sessionKind != nil, latest.id != fixture.id else { return latest }
-        return latest.expandedBySession(now: now).first(where: { $0.id == fixture.id }) ?? fixture
+        guard sessionKind != nil, latest.id != id else { return latest }
+        return latest.expandedBySession(now: now).first(where: { $0.id == id }) ?? self
     }
 }

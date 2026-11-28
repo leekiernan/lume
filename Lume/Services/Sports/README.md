@@ -98,11 +98,22 @@ is no refresh schedule: a snapshot is fresh for `freshness` (5 min), and every
 surface that shows sports data — the Home rail, the hub, the app returning to the
 foreground, a follow change — calls `refreshIfStale()`, which re-fetches the
 months and standings of each followed league past that age. While a sports
-surface is visible a 60 s loop (paused during playback) does the same, and also
-re-fetches by day the leagues holding a live or overdue game. The day poll leaves
+surface is visible a 30 s loop (paused in the background and during playback)
+does the same, and also re-fetches by day the leagues holding a live or overdue
+game. The day poll leaves
 `fetchedAt` alone, so it never postpones a league's full refresh. A league that
 answers empty — ESPN's shape for both a failure and an off-season league — stays
 stale but is retried at most once a minute.
+
+A game's detail screen (sheet or tvOS Match Centre) follows the store, so its
+score moves with that loop without reopening. Its timeline, statistics and
+lineups come from ESPN's per-event summary, which the screen fetches again every
+30 s while the game is live and once more at full time
+(`SportsEventDetailLoadMachine`). A refresh keeps the previous answer on screen
+and never shows the skeleton; one that fails is tried again on the next tick.
+The same background and playback pause applies. None of this goes through the
+relay: scores and detail come straight from ESPN, whose responses are cacheable
+for one to eight seconds, so the poll interval alone bounds how old they are.
 
 ## Tennis
 
