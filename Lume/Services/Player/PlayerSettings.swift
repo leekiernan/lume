@@ -277,8 +277,9 @@ enum PlayerSettings {
 
     /// The in-player stream-information caption. On by default off tvOS, where
     /// it rides the controls overlay and so is only visible while they are; on
-    /// tvOS the caption is part of the always-on player chrome and `enabled` is
-    /// never consulted.
+    /// tvOS the programme line is part of the player chrome, the Advanced chips
+    /// live in the Info panel (beside the title on a stream's first reveal),
+    /// and `enabled` is never consulted.
     enum StreamInfo {
         nonisolated static let enabledKey = "player.streamInfo.enabled"
         nonisolated static let detailLevelKey = "player.streamInfo.detailLevel"

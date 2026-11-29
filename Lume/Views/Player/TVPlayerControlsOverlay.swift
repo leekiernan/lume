@@ -79,6 +79,9 @@
         /// Programme-level context for the caption (the owning playlist),
         /// resolved once per stream off the main actor and held as a value.
         @State var streamInfoPlaylistName: String?
+        /// Whether the stream-info chips also sit beside the title: only on a
+        /// stream's first reveal (`TVStreamInfoIntro`).
+        @State var chipPlacement = TVStreamInfoIntro.Placement.infoPanel
 
         // Scrubbing (VOD only). The progress bar is focusable; selecting it
         // pauses playback and enters a scrub mode where left/right step the
@@ -170,10 +173,18 @@
                 scrub.reset()
                 onPanelOpenChange(false)
                 onMenuOpenChange(false)
+                TVStreamInfoIntro.shared.finish(media.playbackSessionID)
+            }
+            .onChange(of: media.playbackSessionID) { previous, current in
+                TVStreamInfoIntro.shared.finish(previous)
+                chipPlacement = TVStreamInfoIntro.shared.placement(for: current)
             }
             .task(id: media.playbackSessionID) { await resolveContent() }
             .task(id: media.playbackSessionID) { await resolveStreamInfo() }
-            .onAppear { onMenuOpenChange(false) }
+            .onAppear {
+                onMenuOpenChange(false)
+                chipPlacement = TVStreamInfoIntro.shared.placement(for: media.playbackSessionID)
+            }
             .task(id: focusOwner.landingRequest) {
                 guard focusOwner.needsLanding else { return }
                 // A reveal is animated: the target must exist before UIKit
@@ -277,8 +288,11 @@
 
                     Spacer(minLength: 40)
 
-                    StreamInfoChipRow(snapshot: infoSnapshot, sampler: coordinator, alignment: .trailing)
-                        .frame(maxWidth: 800, alignment: .trailing)
+                    if chipPlacement == .besideTitle {
+                        StreamInfoChipRow(snapshot: infoSnapshot, sampler: coordinator, alignment: .trailing)
+                            .frame(maxWidth: 800, alignment: .trailing)
+                            .transition(.opacity)
+                    }
                 }
 
                 // The scrubber lives in its own view so the high-frequency
@@ -449,6 +463,8 @@
                 metaLine: infoMetaLine,
                 badges: infoBadges,
                 posterURL: media.posterURL,
+                streamInfo: infoSnapshot,
+                sampler: coordinator,
                 primaryAction: infoPrimaryAction,
                 secondaryAction: nil,
                 focus: $focus,
